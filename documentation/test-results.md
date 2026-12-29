@@ -4,7 +4,7 @@
 
 This document records selected verification tests performed in the BGP Internet Routing Lab.
 
-The tests cover BGP neighbor relationships, route advertisements, AS-PATH manipulation and routing information.
+The tests cover BGP neighbor relationships, route advertisements, LOCAL_PREF, AS-PATH manipulation and routing information.
 
 ## 2. BGP Neighbor Verification
 
@@ -25,22 +25,34 @@ The following command was used to inspect routes in the BGP table:
 show ip bgp
 ```
 
-The BGP table was examined to identify learned prefixes, AS_PATH attributes and selected paths.
+The BGP table was examined to identify learned prefixes, AS_PATH attributes, LOCAL_PREF values and selected paths.
 
-## 4. AS-PATH Prepending Test
+## 4. LOCAL_PREF Test
 
-The enterprise network advertised its route toward both ISPs.
+An initial LOCAL_PREF test was performed to influence route preference within the enterprise AS65001.
 
-The observed AS_PATH values for the enterprise prefix were:
+The Vodacom path was assigned LOCAL_PREF 200, while the TTCL path retained LOCAL_PREF 100.
+
+The observed results demonstrated that the route with the higher LOCAL_PREF was preferred.
+
+These results will be revalidated during the final advanced policy stage.
+
+## 5. AS-PATH Prepending Test
+
+The enterprise prefix `192.168.10.0/24` was advertised toward both ISPs.
+
+AS-PATH prepending was applied to the advertisement toward TTCL.
+
+The observed AS_PATH values were:
 
 | ISP | Observed AS_PATH |
 |---|---|
 | Vodacom (AS65002) | 65001 |
 | TTCL (AS65003) | 65001 65001 65001 |
 
-This confirms that additional AS65001 entries were included in the AS_PATH advertised toward TTCL.
+This demonstrates how additional AS65001 entries can be added to an advertised route's AS_PATH.
 
-## 5. Advertised Routes Verification
+## 6. Advertised Routes Verification
 
 The following command was used to inspect routes advertised to a BGP neighbor:
 
@@ -50,14 +62,24 @@ show ip bgp neighbors <neighbor-ip> advertised-routes
 
 This helped inspect the prefixes advertised by the router to its BGP neighbor.
 
-## 6. Test Limitations and Further Investigation
+## 7. iBGP Route Advertisement Investigation
 
-Some BGP route-selection and route-installation behaviors were observed during testing but were not fully investigated.
+During testing, a route learned by R3 through an iBGP peer was not advertised by R3 to another iBGP peer.
 
-Further testing is required to establish the causes and verify the expected behavior in all routing scenarios.
+This behavior is consistent with the standard iBGP split-horizon rule, which prevents a route learned from one iBGP neighbor from being advertised to another iBGP neighbor.
 
-## 7. Conclusion
+This observation helped explain the route advertisement behavior within the enterprise AS.
 
-The lab demonstrates the configuration and inspection of OSPF, eBGP, iBGP and BGP routing policies.
+## 8. Test Limitations and Further Investigation
 
-The AS-PATH prepending test also demonstrates how BGP path attributes can be manipulated to influence external route selection.
+The tests documented here represent selected results from the lab implementation.
+
+Further verification is required for the complete advanced routing policy implementation, including prefix filtering, AS-PATH filtering, route-map behavior and final evidence collection.
+
+## 9. Conclusion
+
+The lab demonstrates internal routing using OSPF, external route exchange using eBGP and internal BGP communication using iBGP.
+
+Initial LOCAL_PREF and AS-PATH prepending tests also demonstrate how BGP attributes influence route selection.
+
+The remaining advanced policy tests and evidence collection are reserved for the final project stage.

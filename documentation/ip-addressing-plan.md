@@ -61,6 +61,13 @@ Point-to-point router links use /30 subnets, while LAN networks use /24 subnets.
 | R9 | G0/1 | 10.0.0.34/30 | R8 |
 | R9 | G0/2 | 10.0.0.50/30 | R6 |
 
+
+### 4.1 Shared Test Prefix
+
+Both Vodacom router R4 and TTCL router R7 use Loopback0 addresses within `203.0.113.0/24`.
+
+This intentional duplicate prefix origination allows the lab to demonstrate how BGP learns the same destination prefix through multiple ISP paths and selects a preferred route based on BGP attributes and routing policies.
+
 ## 5. Point-to-Point Networks
 
 | Network | Connected Routers |
