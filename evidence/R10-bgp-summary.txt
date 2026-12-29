@@ -1,0 +1,18 @@
+R10#show ip bgp summary
+
+BGP router identifier 192.168.40.1, local AS number 65001
+
+Neighbor        AS       MsgRcvd  MsgSent  State/PfxRcd
+192.168.10.1    65001    210      207      2
+192.168.20.1    65001    209      209      1
+192.168.30.1    65001    209      208      2
+
+OBSERVATIONS
+------------
+1. R10 belongs to Enterprise AS65001.
+2. R10 has three iBGP neighbors: R1, R2 and R3.
+3. All three iBGP sessions are reported as Established.
+4. Prefix counts received from the neighbors are:
+   - R1 (192.168.10.1): 2
+   - R2 (192.168.20.1): 1
+   - R3 (192.168.30.1): 2

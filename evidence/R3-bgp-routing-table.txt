@@ -1,0 +1,35 @@
+R3#show ip route bgp
+Codes: L - local, C - connected, S - static, R - RIP, M - mobile, B - BGP
+       D - EIGRP, EX - EIGRP external, O - OSPF, IA - OSPF inter area
+       N1 - OSPF NSSA external type 1, N2 - OSPF NSSA external type 2
+       E1 - OSPF external type 1, E2 - OSPF external type 2
+       i - IS-IS, su - IS-IS summary, L1 - IS-IS level-1, L2 - IS-IS level-2
+       ia - IS-IS inter area, * - candidate default, U - per-user static route
+       o - ODR, P - periodic downloaded static route, H - NHRP, l - LISP
+       a - application route
+       + - replicated route, % - next hop override, p - overrides from PfR
+
+Gateway of last resort is not set
+
+      172.17.0.0/24 is subnetted, 1 subnets
+B        172.17.10.0 [20/0] via 10.0.0.46, 03:45:03
+B     203.0.113.0/24 [200/0] via 192.168.10.1, 03:30:00
+R3#
+
+--------------------------------------------------
+OBSERVATIONS
+--------------------------------------------------
+
+1. R3 has installed the TTCL route 172.17.10.0
+   through next hop 10.0.0.46 (R7).
+
+2. The administrative distance is 20, indicating
+   that the route was learned through eBGP.
+
+3. R3 has installed 203.0.113.0/24 through
+   next hop 192.168.10.1 (R1).
+
+4. The administrative distance is 200, indicating
+   that the selected route was learned through iBGP.
+
+5. No BGP default route is installed on R3.

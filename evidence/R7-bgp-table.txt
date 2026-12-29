@@ -1,0 +1,25 @@
+R7#show ip bgp
+
+BGP table version is 9, local router ID is 203.0.113.2
+
+Network          Next Hop       LocPrf  Weight  Path
+172.17.10.0/24    0.0.0.0                32768  i
+192.168.10.0/24   10.0.0.45                 0  65001 i
+192.168.20.0/24   10.0.0.45                 0  65001 i
+192.168.30.0/24   10.0.0.45                 0  65001 i
+192.168.40.0/24   10.0.0.45                 0  65001 i
+203.0.113.0/24    10.0.0.45                 0  65001 65002 i
+203.0.113.0/24    0.0.0.0                32768  i
+
+OBSERVATIONS
+------------
+1. R7 belongs to AS65003 (TTCL).
+2. The prefix 172.17.10.0/24 is locally originated.
+3. Enterprise prefixes 192.168.10.0/24, 192.168.20.0/24,
+   192.168.30.0/24 and 192.168.40.0/24 are learned through
+   neighbor 10.0.0.45 (AS65001).
+4. Two paths exist for 203.0.113.0/24:
+   - Via 10.0.0.45, with AS-PATH 65001 65002.
+   - Locally originated through 0.0.0.0.
+5. The locally originated path is preferred because it has
+   the higher local Weight value of 32768.

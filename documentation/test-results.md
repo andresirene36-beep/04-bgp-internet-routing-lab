@@ -2,57 +2,203 @@
 
 ## 1. Introduction
 
-This document records selected verification tests performed in the BGP Internet Routing Lab.
+This document records the verification tests performed in the BGP Internet Routing Lab.
 
-The tests cover BGP neighbor relationships, route advertisements, LOCAL_PREF, AS-PATH manipulation and routing information.
+The tests cover:
+
+- BGP neighbor establishment.
+- BGP route exchange and prefix advertisements.
+- BGP table verification.
+- Routing table verification.
+- LOCAL_PREF route selection.
+- AS-PATH manipulation.
+- OSPF operation within the participating Autonomous Systems.
+
+The lab uses three Autonomous Systems:
+
+- Enterprise – AS65001
+- Vodacom – AS65002
+- TTCL – AS65003
 
 ## 2. BGP Neighbor Verification
 
-The following commands were used to inspect BGP neighbor relationships:
+The following command was used to verify BGP neighbor relationships:
 
 ```text
 show ip bgp summary
-show ip bgp neighbors
 ```
 
-These commands were used to examine BGP session status and neighbor information.
+The verification confirmed the following BGP sessions:
+
+| Router | Neighbor | Session Type | Status |
+|---|---|---|---|
+| R1 | R4 | eBGP | Established |
+| R1 | R2 | iBGP | Established |
+| R1 | R3 | iBGP | Established |
+| R1 | R10 | iBGP | Established |
+| R2 | R1 | iBGP | Established |
+| R2 | R3 | iBGP | Established |
+| R2 | R10 | iBGP | Established |
+| R3 | R7 | eBGP | Established |
+| R3 | R1 | iBGP | Established |
+| R3 | R2 | iBGP | Established |
+| R3 | R10 | iBGP | Established |
+| R4 | R1 | eBGP | Established |
+| R6 | R9 | eBGP | Established |
+| R7 | R3 | eBGP | Established |
+| R9 | R6 | eBGP | Established |
+| R10 | R1 | iBGP | Established |
+| R10 | R2 | iBGP | Established |
+| R10 | R3 | iBGP | Established |
+
+The Enterprise iBGP full-mesh relationships were successfully established.
+
+The Enterprise-to-Vodacom and Enterprise-to-TTCL eBGP sessions were also established.
 
 ## 3. BGP Route Verification
 
-The following command was used to inspect routes in the BGP table:
+The following command was used to inspect the BGP routing information:
 
 ```text
 show ip bgp
 ```
 
-The BGP table was examined to identify learned prefixes, AS_PATH attributes, LOCAL_PREF values and selected paths.
+The verification confirmed that:
 
-## 4. LOCAL_PREF Test
+- R1 learned the TTCL LAN prefix and the test prefix.
+- R2 learned the TTCL LAN prefix and the test prefix through iBGP.
+- R3 received routes from its Enterprise iBGP peers and the TTCL eBGP peer.
+- R4 received Enterprise and TTCL prefixes from R1.
+- R7 received Enterprise prefixes from R3.
+- R10 received Enterprise and TTCL routing information through iBGP.
 
-An initial LOCAL_PREF test was performed to influence route preference within the enterprise AS65001.
+### 3.1 Multiple Path Verification
+
+The test prefix `203.0.113.0/24` was used to demonstrate multiple BGP paths.
+
+At R3, two paths were observed:
+
+| Path | Next Hop | AS_PATH | LOCAL_PREF |
+|---|---|---|---|
+| Vodacom | 192.168.10.1 | 65002 | 200 |
+| TTCL | 10.0.0.46 | 65003 | 100 |
+
+The Vodacom path was selected as the best path because it had the higher LOCAL_PREF value.
+
+At R7, the local TTCL path was selected as the best path for the same test prefix. An alternative path through R3 was also present.
+
+## 4. Routing Table Verification
+
+The following command was used to inspect BGP routes installed in the main IP routing table:
+
+```text
+show ip route bgp
+```
+
+The verification confirmed the following routes:
+
+| Router | BGP Prefixes Observed in Routing Table |
+|---|---|
+| R1 | 172.17.10.0/24, 203.0.113.0/24 |
+| R2 | 172.17.10.0/24, 203.0.113.0/24 |
+| R3 | 172.17.10.0/24, 203.0.113.0/24 |
+| R4 | 172.17.10.0/24, 192.168.10.0/24, 192.168.20.0/24, 192.168.30.0/24, 192.168.40.0/24 |
+| R7 | 192.168.10.0/24, 192.168.20.0/24, 192.168.30.0/24, 192.168.40.0/24 |
+| R10 | 172.17.10.0/24, 203.0.113.0/24 |
+
+The Enterprise routers showed iBGP-learned routes with an administrative distance of 200, while eBGP-learned routes appeared with an administrative distance of 20.
+
+
+## 5. Vodacom–TTCL eBGP Peering
+
+The eBGP session between R6 (AS65002) and R9 (AS65003) was verified.
+
+The session status was Established. However, the session showed zero prefixes received.
+
+Further investigation confirmed:
+
+- R6 had no entries in its BGP table.
+- R9 had no entries in its BGP table.
+- R9 advertised zero prefixes to R6.
+- R9 had OSPF-learned internal TTCL routes.
+- R9's BGP configuration contained the neighbor statement but no network advertisement statements.
+
+Therefore, the eBGP session was operational at the neighbor level, but no BGP route exchange occurred over this connection.
+
+No additional route redistribution or prefix advertisement was configured for this peering.
+
+## 6. OSPF Transit Router Verification
+
+R5 and R8 were designed as internal OSPF transit routers. They do not run BGP.
+
+The following commands were used:
+
+```text
+show ip bgp summary
+show ip ospf neighbor
+```
+
+### R5
+
+BGP was not active on R5, as expected.
+
+OSPF neighbor verification showed FULL adjacencies with:
+
+- R4 – Router ID 4.4.4.4
+- R6 – Router ID 6.6.6.6
+
+### R8
+
+BGP was not active on R8, as expected.
+
+OSPF neighbor verification showed FULL adjacencies with:
+
+- R7 – Router ID 7.7.7.7
+- R9 – Router ID 9.9.9.9
+
+These results confirmed the OSPF transit relationships within Vodacom and TTCL.
+
+## 7. LOCAL_PREF Test
+
+An initial LOCAL_PREF test was performed to influence route preference within Enterprise AS65001.
 
 The Vodacom path was assigned LOCAL_PREF 200, while the TTCL path retained LOCAL_PREF 100.
 
 The observed results demonstrated that the route with the higher LOCAL_PREF was preferred.
 
+The Vodacom path was selected as the best path at R1 and was propagated through the Enterprise iBGP network.
+
 These results will be revalidated during the final advanced policy stage.
 
-## 5. AS-PATH Prepending Test
+## 8. AS-PATH Prepending Test
 
-The enterprise prefix `192.168.10.0/24` was advertised toward both ISPs.
+AS-PATH prepending was included in the initial BGP policy testing to influence external route selection.
 
-AS-PATH prepending was applied to the advertisement toward TTCL.
+The Enterprise prefix `192.168.10.0/24` was inspected on R7 using:
 
-The observed AS_PATH values were:
+```text
+show ip bgp 192.168.10.0
+```
 
-| ISP | Observed AS_PATH |
-|---|---|
-| Vodacom (AS65002) | 65001 |
-| TTCL (AS65003) | 65001 65001 65001 |
+The verification showed the following AS_PATH:
 
-This demonstrates how additional AS65001 entries can be added to an advertised route's AS_PATH.
+```text
+65001
+```
 
-## 6. Advertised Routes Verification
+The expected prepended AS_PATH:
+
+```text
+65001 65001 65001
+```
+
+was not observed during this verification.
+
+Therefore, AS-PATH prepending is not considered fully verified in the current evidence set.
+
+Further investigation and revalidation are required during the final advanced policy stage.
+
+## 9. Advertised Routes Verification
 
 The following command was used to inspect routes advertised to a BGP neighbor:
 
@@ -60,26 +206,47 @@ The following command was used to inspect routes advertised to a BGP neighbor:
 show ip bgp neighbors <neighbor-ip> advertised-routes
 ```
 
-This helped inspect the prefixes advertised by the router to its BGP neighbor.
+This command was used to verify outbound prefix advertisements.
 
-## 7. iBGP Route Advertisement Investigation
+During the R6–R9 investigation, R9 reported zero advertised prefixes toward R6.
+
+## 10. iBGP Route Advertisement Investigation
 
 During testing, a route learned by R3 through an iBGP peer was not advertised by R3 to another iBGP peer.
 
 This behavior is consistent with the standard iBGP split-horizon rule, which prevents a route learned from one iBGP neighbor from being advertised to another iBGP neighbor.
 
-This observation helped explain the route advertisement behavior within the enterprise AS.
+This observation helped explain the route advertisement behavior within the Enterprise AS.
 
-## 8. Test Limitations and Further Investigation
+## 11. Test Limitations and Further Investigation
 
-The tests documented here represent selected results from the lab implementation.
+The current verification represents the baseline routing operation and selected initial BGP policy tests.
 
-Further verification is required for the complete advanced routing policy implementation, including prefix filtering, AS-PATH filtering, route-map behavior and final evidence collection.
+The following tasks remain for the final advanced policy stage:
 
-## 9. Conclusion
+- Revalidate LOCAL_PREF configuration and route selection.
+- Investigate and revalidate AS-PATH prepending.
+- Implement and verify prefix filtering.
+- Implement and verify AS-PATH filtering.
+- Verify route-map behavior and policy attachment.
+- Perform final end-to-end connectivity tests.
+- Capture final evidence for the advanced policy tests.
 
-The lab demonstrates internal routing using OSPF, external route exchange using eBGP and internal BGP communication using iBGP.
+The R6–R9 eBGP session currently exchanges no prefixes. This is documented as an observed design state rather than a successful route-exchange test.
 
-Initial LOCAL_PREF and AS-PATH prepending tests also demonstrate how BGP attributes influence route selection.
+## 12. Conclusion
 
-The remaining advanced policy tests and evidence collection are reserved for the final project stage.
+The lab demonstrates:
+
+- Internal routing using OSPF.
+- External routing using eBGP.
+- Internal BGP communication using iBGP.
+- BGP route propagation across the Enterprise network.
+- Multiple-path selection using BGP attributes.
+- Initial LOCAL_PREF testing and route selection.
+- AS-PATH prepending investigation.
+- OSPF transit operation within the service-provider networks.
+
+Baseline BGP neighbor and routing verification has been completed for the routers running BGP.
+
+Advanced routing policies and their final verification remain part of the next project stage.

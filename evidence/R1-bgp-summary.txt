@@ -1,0 +1,36 @@
+R1#show ip bgp summary
+BGP router identifier 192.168.10.1, local AS number 65001
+BGP table version is 13, main routing table version 13
+6 network entries using 864 bytes of memory
+6 path entries using 480 bytes of memory
+5/4 BGP path/bestpath attribute entries using 760 bytes of memory
+2 BGP AS-PATH entries using 48 bytes of memory
+0 BGP route-map cache entries using 0 bytes of memory
+0 BGP filter-list cache entries using 0 bytes of memory
+BGP using 2152 total bytes of memory
+BGP activity 7/1 prefixes, 8/2 paths, scan interval 60 secs
+
+Neighbor        V           AS MsgRcvd MsgSent   TblVer  InQ OutQ Up/Down  State/PfxRcd
+10.0.0.42       4        65002     237     236       13    0    0 03:27:44        1
+192.168.20.1    4        65001     231     233       13    0    0 03:27:00        1
+192.168.30.1    4        65001     232     235       13    0    0 03:27:01        2
+192.168.40.1    4        65001     230     234       13    0    0 03:27:01        1
+R1#
+
+--------------------------------------------------
+OBSERVATIONS
+--------------------------------------------------
+
+1. R1 belongs to Autonomous System 65001.
+
+2. All four BGP neighbor sessions are established:
+   - 10.0.0.42 (AS65002) - eBGP connection to R4.
+   - 192.168.20.1 (AS65001) - iBGP connection to R2.
+   - 192.168.30.1 (AS65001) - iBGP connection to R3.
+   - 192.168.40.1 (AS65001) - iBGP connection to R10.
+
+3. R1 receives one prefix from R4, one from R2,
+   two from R3 and one from R10.
+
+4. The State/PfxRcd column displays received prefix
+   counts, confirming that the BGP sessions are established.

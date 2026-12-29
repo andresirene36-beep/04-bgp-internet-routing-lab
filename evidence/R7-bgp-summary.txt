@@ -1,0 +1,13 @@
+R7#show ip bgp summary
+
+BGP router identifier 203.0.113.2, local AS number 65003
+
+Neighbor        AS       State/PfxRcd
+10.0.0.45       65001    5 (Established)
+
+OBSERVATIONS
+------------
+1. R7 belongs to AS65003 (TTCL).
+2. The eBGP neighbor is 10.0.0.45 in AS65001.
+3. The neighbor state is Established.
+4. R7 has received 5 prefixes from the Enterprise AS.

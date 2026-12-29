@@ -24,6 +24,8 @@ The participating routers are:
 
 OSPF provides internal IP reachability between routers and supports connectivity to BGP peers.
 
+R5 and R8 operate as OSPF transit routers and do not participate in BGP.
+
 ## 3. External BGP – eBGP
 
 eBGP sessions establish routing communication between different Autonomous Systems.
@@ -36,7 +38,11 @@ The configured eBGP neighbor relationships are:
 | R3 | 65001 | 10.0.0.46 | 65003 |
 | R6 | 65002 | 10.0.0.50 | 65003 |
 
-These sessions allow the Enterprise, Vodacom and TTCL networks to exchange BGP routes.
+All three eBGP neighbor relationships reached the Established state during verification.
+
+However, the R6–R9 session currently exchanges zero prefixes. The session is established at the neighbor level, but no BGP route exchange occurs over this connection.
+
+The Enterprise-to-Vodacom and Enterprise-to-TTCL peerings successfully exchanged routing information during the baseline tests.
 
 ## 4. Internal BGP – iBGP
 
@@ -57,19 +63,19 @@ This allows BGP routes learned by one enterprise router to be shared with the ot
 
 The project covers routing policy mechanisms used to control route advertisement and influence BGP path selection.
 
-The planned policy mechanisms include:
+The advanced policy mechanisms include:
 
 - Prefix-lists for matching and filtering network prefixes.
-- AS-PATH access lists for matching routes based on their AS_PATH attribute.
+- AS-PATH access-lists for matching routes based on their AS_PATH attribute.
 - Route-maps for applying routing policies to BGP neighbors.
 - LOCAL_PREF for influencing outbound path selection within an autonomous system.
 - AS-PATH prepending for influencing route selection in external autonomous systems.
 
-The complete advanced policy implementation, verification and evidence collection are reserved for the final project stage.
+The complete advanced policy implementation, verification and evidence collection remain part of the final project stage.
 
 ## 6. Preliminary BGP Path Selection Tests
 
-Initial lab tests have been performed to explore BGP path selection and route manipulation. These tests will be reviewed and documented with final evidence during the advanced policy stage.
+Initial lab tests have been performed to explore BGP path selection and route manipulation.
 
 ### 6.1 LOCAL_PREF
 
@@ -77,22 +83,39 @@ LOCAL_PREF influences outbound path selection within an autonomous system.
 
 A higher LOCAL_PREF value makes a route more preferred among eligible BGP paths.
 
-An initial test using LOCAL_PREF demonstrated how an enterprise router can prefer a route learned through a selected ISP.
+An initial test assigned LOCAL_PREF 200 to the Vodacom path, while the TTCL path retained LOCAL_PREF 100.
+
+The observed results showed that the Vodacom path was selected as the preferred path during the initial test.
+
+Further revalidation is planned during the advanced policy stage.
 
 ### 6.2 AS-PATH Prepending
 
-AS-PATH prepending influences how external networks evaluate advertised routes.
+AS-PATH prepending is used to influence how external networks evaluate advertised routes by adding additional occurrences of an AS number to the AS_PATH attribute.
 
-An initial test applied AS-PATH prepending to the enterprise route advertisement toward TTCL.
+The Enterprise prefix `192.168.10.0/24` was inspected on R7 using:
 
-The observed AS_PATH values were:
+```text
+show ip bgp 192.168.10.0
+```
 
-- Vodacom: `65001`
-- TTCL: `65001 65001 65001`
+The observed AS_PATH was:
 
-This demonstrated how additional occurrences of an AS number can make an advertised route appear less attractive to an external AS.
+```text
+65001
+```
 
-These results will be revalidated during the final policy implementation and evidence collection stage.
+The expected prepended AS_PATH:
+
+```text
+65001 65001 65001
+```
+
+was not observed during this verification.
+
+Therefore, AS-PATH prepending is not considered fully verified in the current evidence set.
+
+Further investigation and revalidation are required during the advanced policy stage.
 
 ## 7. Configuration Security
 
@@ -102,7 +125,7 @@ Public configuration examples use placeholders instead of actual secrets.
 
 ## 8. Verification
 
-BGP operation can be inspected using commands such as:
+BGP operation was inspected using commands such as:
 
 ```text
 show ip bgp summary
@@ -112,4 +135,12 @@ show ip route bgp
 show ip bgp neighbors <neighbor-ip> advertised-routes
 ```
 
-These commands help verify BGP neighbor relationships, learned routes, advertised routes and routing-table installation.
+OSPF operation was inspected using:
+
+```text
+show ip ospf neighbor
+```
+
+These commands help verify BGP neighbor relationships, learned routes, advertised routes, OSPF adjacencies and routing-table installation.
+
+Detailed verification results are recorded in `test-results.md`, while selected raw command outputs are stored in the `evidence/` directory.

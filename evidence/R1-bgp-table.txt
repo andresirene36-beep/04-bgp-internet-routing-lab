@@ -1,0 +1,35 @@
+R1#show ip bgp
+BGP table version is 13, local router ID is 192.168.10.1
+Status codes: s suppressed, d damped, h history, * valid, > best, i - internal,
+              r RIB-failure, S Stale, m multipath, b backup-path, f RT-Filter,
+              x best-external, a additional-path, c RIB-compressed,
+Origin codes: i - IGP, e - EGP, ? - incomplete
+RPKI validation codes: V valid, I invalid, N Not found
+
+     Network          Next Hop            Metric LocPrf Weight Path
+ *>i 172.17.10.0/24   192.168.30.1             0    100      0 65003 i
+ *>  192.168.10.0     0.0.0.0                  0         32768 i
+ r>i 192.168.20.0     192.168.20.1             0    100      0 i
+ r>i 192.168.30.0     192.168.30.1             0    100      0 i
+ r>i 192.168.40.0     192.168.40.1             0    100      0 i
+ *>  203.0.113.0      10.0.0.42                0    200      0 65002 i
+
+--------------------------------------------------
+OBSERVATIONS
+--------------------------------------------------
+
+1. R1 successfully learns the TTCL network 172.17.10.0/24
+   through iBGP from R3 (192.168.30.1).
+
+2. The Enterprise LAN prefix 192.168.10.0/24 is locally
+   originated by R1.
+
+3. The Enterprise LAN prefixes 192.168.20.0/24,
+   192.168.30.0/24 and 192.168.40.0/24 are marked
+   as RIB-failure.
+
+4. The prefix 203.0.113.0/24 is learned from Vodacom
+   AS65002 through eBGP.
+
+5. LOCAL_PREF 200 is applied to the Vodacom route,
+   making it the preferred path at R1.

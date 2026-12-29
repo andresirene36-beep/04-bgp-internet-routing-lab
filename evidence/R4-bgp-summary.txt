@@ -1,0 +1,31 @@
+R4#show ip bgp summary
+BGP router identifier 203.0.113.1, local AS number 65002
+BGP table version is 8, main routing table version 8
+7 network entries using 1008 bytes of memory
+7 path entries using 560 bytes of memory
+4/4 BGP path/bestpath attribute entries using 608 bytes of memory
+2 BGP AS-PATH entries using 48 bytes of memory
+0 BGP route-map cache entries using 0 bytes of memory
+0 BGP filter-list cache entries using 0 bytes of memory
+BGP using 2224 total bytes of memory
+BGP activity 7/0 prefixes, 7/0 paths, scan interval 60 secs
+
+Neighbor        V           AS MsgRcvd MsgSent   TblVer  InQ OutQ Up/Down  State/PfxRcd
+10.0.0.41       4        65001     257     259        8    0    0 03:47:03        5
+R4#
+
+--------------------------------------------------
+OBSERVATIONS
+--------------------------------------------------
+
+1. R4 belongs to Vodacom Autonomous System 65002.
+
+2. The eBGP neighbor 10.0.0.41 (R1) belongs to
+   Enterprise AS65001.
+
+3. The BGP neighbor session is established.
+
+4. R4 has received five prefixes from R1.
+
+5. The State/PfxRcd column displays 5, confirming
+   successful route reception from the Enterprise AS.

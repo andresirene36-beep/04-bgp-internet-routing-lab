@@ -6,7 +6,7 @@ This project demonstrates a multi-Autonomous System (AS) enterprise-to-ISP netwo
 
 The simulated enterprise network (AS65001) connects to two Internet Service Providers (ISPs): Vodacom (AS65002) and TTCL (AS65003).
 
-The network is designed and implemented using Cisco IOSv routers in GNS3. OSPF provides internal routing, while BGP enables routing information exchange between the autonomous systems.
+The network is designed and implemented using Cisco IOSv routers in GNS3. OSPF provides internal routing, while BGP enables routing information exchange between the Autonomous Systems.
 
 ## 2. Network Architecture
 
@@ -36,6 +36,8 @@ OSPF Process 10, Area 0, provides internal routing within each Autonomous System
 
 OSPF provides internal IP reachability between routers and supports connectivity to BGP peers using their configured network paths.
 
+R5 and R8 operate as internal OSPF transit routers and do not participate in BGP.
+
 ## 4. BGP Design
 
 ### 4.1 External BGP (eBGP)
@@ -50,7 +52,11 @@ The following inter-AS connections are configured:
 | R3 | 65001 | R7 (TTCL) | 65003 |
 | R6 | 65002 | R9 (TTCL) | 65003 |
 
-These connections allow the three autonomous systems to exchange BGP routing information.
+All three eBGP neighbor relationships reached the Established state during verification.
+
+The R1–R4 and R3–R7 connections exchanged BGP routing information during baseline testing.
+
+The R6–R9 session is Established but currently exchanges zero prefixes. This condition is documented in the test results.
 
 ### 4.2 Internal BGP (iBGP)
 
@@ -67,9 +73,9 @@ Each enterprise router establishes iBGP sessions with the other three enterprise
 
 ## 5. BGP Routing Policy Design
 
-The project includes routing policy mechanisms for controlling route advertisement and influencing BGP path selection.
+The project covers routing policy mechanisms for controlling route advertisement and influencing BGP path selection.
 
-The policy mechanisms covered in the project include:
+The advanced policy mechanisms include:
 
 - Prefix-lists for matching and filtering network prefixes.
 - AS-PATH access-lists for matching routes based on their AS_PATH attribute.
@@ -77,7 +83,9 @@ The policy mechanisms covered in the project include:
 - LOCAL_PREF for influencing outbound path selection within an autonomous system.
 - AS-PATH prepending for influencing how external networks evaluate advertised routes.
 
-The advanced policy implementation, testing, and evidence collection are reserved for the final project stage.
+Initial LOCAL_PREF testing was performed. Further policy implementation, testing and evidence collection remain part of the advanced project stage.
+
+AS-PATH prepending has not yet been fully verified.
 
 ## 6. Test Prefix
 
@@ -96,6 +104,8 @@ The network design aims to demonstrate:
 5. Route selection using LOCAL_PREF.
 6. AS_PATH manipulation using route-maps and AS-PATH prepending.
 7. BGP route verification and troubleshooting.
+
+Prefix filtering and AS-PATH manipulation remain planned advanced implementation and verification activities.
 
 ## 8. Topology Diagram
 

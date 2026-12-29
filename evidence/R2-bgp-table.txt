@@ -1,0 +1,35 @@
+R2#show ip bgp
+BGP table version is 12, local router ID is 192.168.20.1
+Status codes: s suppressed, d damped, h history, * valid, > best, i - internal,
+              r RIB-failure, S Stale, m multipath, b backup-path, f RT-Filter,
+              x best-external, a additional-path, c RIB-compressed,
+Origin codes: i - IGP, e - EGP, ? - incomplete
+RPKI validation codes: V valid, I invalid, N Not found
+
+     Network          Next Hop            Metric LocPrf Weight Path
+ *>i 172.17.10.0/24   192.168.30.1             0    100      0 65003 i
+ r>i 192.168.10.0     192.168.10.1             0    100      0 i
+ *>  192.168.20.0     0.0.0.0                  0         32768 i
+ r>i 192.168.30.0     192.168.30.1             0    100      0 i
+ r>i 192.168.40.0     192.168.40.1             0    100      0 i
+ *>i 203.0.113.0      192.168.10.1             0    200      0 65002 i
+R2#
+
+--------------------------------------------------
+OBSERVATIONS
+--------------------------------------------------
+
+1. R2 learns the TTCL network 172.17.10.0/24 through
+   iBGP from R3 (192.168.30.1).
+
+2. The Enterprise LAN prefix 192.168.20.0 is
+   locally originated by R2.
+
+3. The prefixes 192.168.10.0, 192.168.30.0 and
+   192.168.40.0 are marked as RIB-failure.
+
+4. R2 learns 203.0.113.0 through iBGP from R1
+   (192.168.10.1), with LOCAL_PREF 200.
+
+5. The selected best path for 203.0.113.0 is
+   through R1.

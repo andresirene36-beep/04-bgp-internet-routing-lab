@@ -4,7 +4,7 @@
 
 This project demonstrates the design, implementation, and verification of an enterprise-to-ISP network using Border Gateway Protocol (BGP).
 
-The lab simulates an enterprise network connected to two Internet Service Providers (ISPs), Vodacom and TTCL. It demonstrates communication between multiple Autonomous Systems (AS), internal routing, external BGP peering, and the application of routing policies.
+The lab simulates an enterprise network connected to two Internet Service Providers (ISPs), Vodacom and TTCL. It demonstrates communication between multiple Autonomous Systems (AS), internal routing, external BGP peering, and BGP route selection.
 
 The network was designed and implemented using Cisco IOSv routers and VPCS hosts in GNS3.
 
@@ -16,9 +16,8 @@ The network was designed and implemented using Cisco IOSv routers and VPCS hosts
 - Use OSPF for internal routing within each Autonomous System.
 - Exchange enterprise and ISP network prefixes using BGP.
 - Understand BGP path attributes and route selection.
-- Implement route filtering using prefix-lists and AS-PATH access-lists.
-- Apply LOCAL_PREF to influence outbound traffic path selection.
-- Use AS-PATH Prepending to influence inbound traffic path selection.
+- Investigate LOCAL_PREF and AS-PATH manipulation.
+- Study prefix filtering, AS-PATH filtering, and route-map policies.
 - Verify BGP operation and troubleshoot routing issues.
 
 ## 3. Network Architecture
@@ -33,7 +32,7 @@ The lab consists of three Autonomous Systems:
 
 ### 3.1 Inter-AS Connections
 
-The following eBGP connections are used:
+The following eBGP peerings are configured:
 
 | Local Router | Local AS | Remote Router | Remote AS |
 |---|---:|---|---:|
@@ -41,19 +40,23 @@ The following eBGP connections are used:
 | R3 | 65001 | R7 (TTCL) | 65003 |
 | R6 | 65002 | R9 (TTCL) | 65003 |
 
+All three eBGP neighbor relationships reached the Established state during verification. However, the R6–R9 session currently exchanges zero prefixes.
+
 ### 3.2 Internal Routing
 
 Each Autonomous System uses OSPF Process 10, Area 0, for internal routing.
 
 The enterprise network uses a full-mesh iBGP design between R1, R2, R3, and R10.
 
-BGP is responsible for exchanging routing information between Autonomous Systems, while OSPF provides internal reachability.
+R5 and R8 operate as internal OSPF transit routers and do not run BGP.
+
+BGP handles inter-AS routing, while OSPF provides internal reachability within the participating Autonomous Systems.
 
 ### 3.3 Test Prefix
 
 The lab uses `203.0.113.0/24` as a documentation and testing prefix to demonstrate BGP route advertisement and path selection.
 
-This is a reserved documentation address range and does not represent a real public Internet prefix.
+This address range is reserved for documentation and does not represent a real public Internet prefix.
 
 ## 4. Technologies and Protocols
 
@@ -65,53 +68,63 @@ This is a reserved documentation address range and does not represent a real pub
 - Internal BGP (iBGP)
 - Open Shortest Path First (OSPF)
 - IPv4 addressing and subnetting
+- BGP path attributes
+- LOCAL_PREF
+- AS-PATH
 - Prefix-lists
 - AS-PATH access-lists
 - Route-maps
-- LOCAL_PREF
-- AS-PATH Prepending
 
 ## 5. BGP Implementation Scope
 
-The project covers the following BGP technologies and routing policies.
-
 ### 5.1 eBGP
 
-Describes the eBGP relationships configured between the three Autonomous Systems:
+Configured external BGP peerings between:
 
-- AS65001 and AS65002
-- AS65001 and AS65003
-- AS65002 and AS65003
+- Enterprise AS65001 and Vodacom AS65002.
+- Enterprise AS65001 and TTCL AS65003.
+- Vodacom AS65002 and TTCL AS65003.
+
+The R6–R9 peering is Established but currently has no prefix exchange.
 
 ### 5.2 iBGP
 
-Implements full-mesh iBGP peering between enterprise routers R1, R2, R3, and R10 within AS65001.
+Implemented full-mesh iBGP peering between enterprise routers R1, R2, R3, and R10 within AS65001.
 
-### 5.3 Prefix-list Filtering
+### 5.3 OSPF Internal Routing
 
-Controls which IPv4 network prefixes are accepted or advertised through BGP neighbors.
+Configured OSPF to provide internal routing within the three Autonomous Systems.
 
-### 5.4 AS-PATH Filtering
+R5 and R8 provide OSPF transit functionality without participating in BGP.
 
-Uses AS-PATH access-lists and route-maps to identify and filter routes based on the Autonomous System numbers contained in their AS_PATH attribute.
+### 5.4 LOCAL_PREF
 
-### 5.5 LOCAL_PREF
+An initial LOCAL_PREF test was performed within Enterprise AS65001.
 
-Demonstrates how LOCAL_PREF influences outbound traffic path selection within an Autonomous System.
+The Vodacom path was assigned LOCAL_PREF 200, while the TTCL path retained LOCAL_PREF 100. The higher LOCAL_PREF path was preferred during the observed tests.
 
-A higher LOCAL_PREF value makes a route more preferred within the AS.
+Further revalidation is planned during the advanced policy stage.
 
-### 5.6 AS-PATH Prepending
+### 5.5 AS-PATH Prepending
 
-Demonstrates how an AS can prepend its own AS number to advertised routes to influence how external networks select an inbound path.
+AS-PATH prepending was investigated as a method of influencing inbound route selection.
 
-### 5.7 Advanced Policy Verification
+The expected prepended AS_PATH has not yet been confirmed by the current evidence. Further investigation and verification remain pending.
 
-The advanced routing policies will be implemented, tested, documented, and captured as evidence in the final project stage.
+### 5.6 Advanced Routing Policies
+
+The following activities remain part of the advanced policy stage:
+
+- Prefix-list filtering.
+- AS-PATH filtering.
+- Route-map policy implementation and verification.
+- Further LOCAL_PREF testing.
+- AS-PATH prepending verification.
+- Additional route advertisement and filtering tests.
 
 ## 6. Verification and Testing
 
-The following Cisco IOS commands are used to inspect routing information and verify BGP operation:
+The following Cisco IOS commands were used to inspect routing information and verify BGP operation:
 
 ```cisco
 show ip bgp summary
@@ -124,9 +137,18 @@ show ip bgp <prefix>
 show ip ospf neighbor
 ```
 
-Connectivity is also verified using ICMP ping between relevant network segments.
+The baseline verification covered:
 
-Detailed test results and policy demonstrations are maintained in the documentation and evidence directories.
+- BGP neighbor establishment.
+- BGP route reception and propagation.
+- BGP table inspection.
+- Routing table verification.
+- Initial LOCAL_PREF route selection.
+- OSPF neighbor relationships.
+- Investigation of the R6–R9 zero-prefix condition.
+- Investigation of AS-PATH prepending.
+
+Detailed test results and raw command outputs are maintained in the `documentation/` and `evidence/` directories.
 
 ## 7. Repository Structure
 
@@ -148,9 +170,27 @@ Detailed test results and policy demonstrations are maintained in the documentat
 │   ├── ip-addressing-plan.md
 │   ├── network-design.md
 │   └── test-results.md
+├── evidence/
+│   ├── R1-bgp-summary.txt
+│   ├── R1-bgp-table.txt
+│   ├── R1-bgp-routing-table.txt
+│   ├── R2-bgp-summary.txt
+│   ├── R2-bgp-table.txt
+│   ├── R2-bgp-routing-table.txt
+│   ├── R3-bgp-summary.txt
+│   ├── R3-bgp-table.txt
+│   ├── R3-bgp-routing-table.txt
+│   ├── R4-bgp-summary.txt
+│   ├── R4-bgp-table.txt
+│   ├── R4-bgp-routing-table.txt
+│   ├── R7-bgp-summary.txt
+│   ├── R7-bgp-table.txt
+│   ├── R7-bgp-routing-table.txt
+│   ├── R10-bgp-summary.txt
+│   ├── R10-bgp-table.txt
+│   └── R10-bgp-routing-table.txt
 ├── topology/
 │   └── bgp-internet-routing-topology.png
-├── evidence/
 └── README.md
 ```
 
@@ -162,17 +202,21 @@ This project provides practical experience in:
 - Configuring and verifying eBGP and iBGP.
 - Understanding BGP path attributes and route selection.
 - Implementing internal routing using OSPF.
-- Applying routing policies using prefix-lists, AS-PATH access-lists, and route-maps.
-- Influencing outbound and inbound traffic paths.
-- Troubleshooting BGP routing and route propagation.
+- Investigating BGP route propagation and advertisement behavior.
+- Applying and troubleshooting BGP routing policies.
+- Analyzing routing tables and BGP command outputs.
 - Documenting network configurations, tests, and implementation results.
 
 ## 9. Future Enhancements
 
-- Extend BGP policy scenarios and routing experiments.
+- Complete prefix-list filtering implementation and verification.
+- Complete AS-PATH filtering implementation and verification.
+- Revalidate LOCAL_PREF policy behavior.
+- Investigate and verify AS-PATH prepending.
+- Investigate route advertisement on the R6–R9 peering.
+- Perform final end-to-end connectivity tests.
+- Expand BGP routing security and troubleshooting scenarios.
 - Explore Multi-Exit Discriminator (MED) using an additional connection.
-- Expand route filtering and routing security scenarios.
-- Investigate additional BGP troubleshooting techniques.
 
 ## 10. Lab Environment
 
@@ -189,4 +233,4 @@ This project provides practical experience in:
 
 **Project:** BGP Internet Routing Lab
 
-**Focus:** Enterprise and ISP Routing, eBGP, iBGP, and BGP Policy Control
+**Focus:** Enterprise and ISP Routing, eBGP, iBGP, OSPF, and BGP Policy Investigation
