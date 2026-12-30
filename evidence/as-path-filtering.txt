@@ -1,0 +1,77 @@
+BGP INTERNET ROUTING LAB
+Feature: AS-PATH Filtering
+Router: R1 (Enterprise AS65001)
+Date: 30 December 2026
+
+==================================================
+1. AS-PATH ACCESS-LIST
+==================================================
+
+R1#show ip as-path-access-list
+AS path access list 10
+    permit _65003_
+
+==================================================
+2. ROUTE-MAP VERIFICATION
+==================================================
+
+R1#show route-map BLOCK-TTCL
+route-map BLOCK-TTCL, deny, sequence 10
+  Match clauses:
+    as-path (as-path filter): 10
+  Set clauses:
+  Policy routing matches: 0 packets, 0 bytes
+route-map BLOCK-TTCL, permit, sequence 20
+  Match clauses:
+  Set clauses:
+  Policy routing matches: 0 packets, 0 bytes
+
+==================================================
+3. ROUTES RECEIVED FROM R3 AFTER FILTERING
+==================================================
+
+R1#show ip bgp neighbors 192.168.30.1 routes
+BGP table version is 10, local router ID is 192.168.10.1
+Status codes: s suppressed, d damped, h history, * valid, > best, i - internal,
+              r RIB-failure, S Stale, m multipath, b backup-path, f RT-Filter,
+              x best-external, a additional-path, c RIB-compressed,
+Origin codes: i - IGP, e - EGP, ? - incomplete
+RPKI validation codes: V valid, I invalid, N Not found
+
+     Network          Next Hop            Metric LocPrf Weight Path
+ r>i 192.168.30.0     192.168.30.1             0    100      0 i
+
+Total number of prefixes 1
+
+==================================================
+4. BGP TABLE AFTER FILTERING
+==================================================
+
+R1#show ip bgp
+BGP table version is 10, local router ID is 192.168.10.1
+Status codes: s suppressed, d damped, h history, * valid, > best, i - internal,
+              r RIB-failure, S Stale, m multipath, b backup-path, f RT-Filter,
+              x best-external, a additional-path, c RIB-compressed,
+Origin codes: i - IGP, e - EGP, ? - incomplete
+RPKI validation codes: V valid, I invalid, N Not found
+
+     Network          Next Hop            Metric LocPrf Weight Path
+ *>  192.168.10.0     0.0.0.0                  0         32768 i
+ r>i 192.168.20.0     192.168.20.1             0    100      0 i
+ r>i 192.168.30.0     192.168.30.1             0    100      0 i
+ r>i 192.168.40.0     192.168.40.1             0    100      0 i
+ *>  203.0.113.0      10.0.0.42                0    200      0 65002 i
+
+==================================================
+5. VERIFICATION SUMMARY
+==================================================
+
+- AS-PATH access-list 10 matches AS65003.
+- BLOCK-TTCL denies routes matching AS-PATH access-list 10.
+- BLOCK-TTCL permits all other routes.
+- Route 172.17.10.0/24 from TTCL is no longer received by R1.
+- Route 203.0.113.0/24 from Vodacom remains in the BGP table.
+- Vodacom route retains LOCAL_PREF 200.
+- BGP session with R3 remains operational.
+
+Result: AS-PATH filtering verified on R1.

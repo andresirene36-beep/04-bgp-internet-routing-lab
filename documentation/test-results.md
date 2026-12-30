@@ -11,7 +11,7 @@ The tests cover:
 - BGP table verification.
 - Routing table verification.
 - LOCAL_PREF route selection.
-- AS-PATH manipulation.
+- AS-PATH manipulation and filtering.
 - OSPF operation within the participating Autonomous Systems.
 
 The lab uses three Autonomous Systems:
@@ -238,19 +238,66 @@ Evidence is stored in:
 
 Result: Inbound prefix-list filtering successfully verified.
 
-## 12. Test Limitations and Further Investigation
+## 12. AS-PATH Filtering Verification
+
+AS-PATH filtering was implemented on R1 to reject routes containing TTCL AS65003 in their AS_PATH when received from the Enterprise iBGP neighbor R3.
+
+The existing AS-PATH access-list was:
+
+    ip as-path access-list 10 permit _65003_
+
+The `BLOCK-TTCL` route-map was configured with two sequences:
+
+    route-map BLOCK-TTCL deny 10
+     match as-path 10
+    route-map BLOCK-TTCL permit 20
+
+The route-map was applied inbound to the R1–R3 iBGP neighbor:
+
+    neighbor 192.168.30.1 route-map BLOCK-TTCL in
+
+After applying the policy, a soft inbound BGP refresh was performed.
+
+Before filtering, R1 received the following two prefixes from R3:
+
+| Prefix | AS_PATH | Initial Result |
+|---|---|---|
+| 172.17.10.0/24 | 65003 | Received |
+| 192.168.30.0 | Empty | Received |
+
+After filtering, the received-routes verification showed only:
+
+| Prefix | AS_PATH | Result |
+|---|---|---|
+| 192.168.30.0 | Empty | Permitted |
+| 172.17.10.0/24 | 65003 | Denied |
+
+The subsequent BGP table verification confirmed that:
+
+- `172.17.10.0/24` was no longer present in R1's BGP table.
+- `203.0.113.0/24` from Vodacom remained present with LOCAL_PREF 200.
+- The local Enterprise prefix and other displayed Enterprise routes remained present.
+
+The BGP session with R3 remained operational.
+
+Evidence is stored in:
+
+    evidence/as-path-filtering.txt
+
+Result: Inbound AS-PATH filtering successfully verified on R1.
+
+## 13. Test Limitations and Further Investigation
 
 The following tasks remain for the next advanced policy stage:
 
 - Revalidate LOCAL_PREF configuration and route selection.
 - Investigate and revalidate AS-PATH prepending.
-- Implement and verify AS-PATH filtering.
 - Perform final end-to-end connectivity tests.
 - Capture final evidence for the remaining advanced policy tests.
 
 The R6–R9 eBGP session currently exchanges no prefixes. This is documented as an observed design state rather than a successful route-exchange test.
 
-## 13. Conclusion
+## 14. Conclusion
 
 The lab demonstrates:
 
@@ -261,6 +308,7 @@ The lab demonstrates:
 - Multiple-path selection using BGP attributes.
 - Initial LOCAL_PREF testing and route selection.
 - Verified inbound prefix-list filtering using route-maps.
+- Verified inbound AS-PATH filtering using AS-PATH access-lists and route-maps.
 - AS-PATH prepending investigation.
 - OSPF transit operation within the service-provider networks.
 
