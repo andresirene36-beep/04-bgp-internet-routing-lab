@@ -1,0 +1,73 @@
+BGP INTERNET ROUTING LAB
+Feature: Prefix-list Filtering
+Router: R1 (Enterprise AS65001)
+Date: 30 December 2026
+
+==================================================
+1. R1 - PREFIX-LIST CONFIGURATION
+==================================================
+
+R1#show ip prefix-list
+ip prefix-list PERMIT-VODA: 0 entries
+ip prefix-list VODA-IN: 2 entries
+   seq 15 deny 172.16.10.0/24
+   seq 20 permit 0.0.0.0/0 le 32
+
+==================================================
+2. R1 - ROUTE-MAP VERIFICATION
+==================================================
+
+R1#show route-map PREFER-VODA
+route-map PREFER-VODA, permit, sequence 10
+  Match clauses:
+    ip address prefix-lists: VODA-IN
+  Set clauses:
+    local-preference 200
+  Policy routing matches: 0 packets, 0 bytes
+
+==================================================
+3. R1 - RECEIVED ROUTES FROM VODACOM
+==================================================
+
+R1#show ip bgp neighbors 10.0.0.42 routes
+BGP table version is 9, local router ID is 192.168.10.1
+Status codes: s suppressed, d damped, h history, * valid, > best, i - internal,
+              r RIB-failure, S Stale, m multipath, b backup-path, f RT-Filter,
+              x best-external, a additional-path, c RIB-compressed,
+Origin codes: i - IGP, e - EGP, ? - incomplete
+RPKI validation codes: V valid, I invalid, N Not found
+
+     Network          Next Hop            Metric LocPrf Weight Path
+ *>  203.0.113.0      10.0.0.42                0    200      0 65002 i
+
+Total number of prefixes 1
+
+==================================================
+4. R4 - ADVERTISED ROUTES TO R1
+==================================================
+
+R4#show ip bgp neighbors 10.0.0.41 advertised-routes
+BGP table version is 8, local router ID is 203.0.113.1
+Status codes: s suppressed, d damped, h history, * valid, > best, i - internal,
+              r RIB-failure, S Stale, m multipath, b backup-path, f RT-Filter,
+              x best-external, a additional-path, c RIB-compressed,
+Origin codes: i - IGP, e - EGP, ? - incomplete
+RPKI validation codes: V valid, I invalid, N Not found
+
+     Network          Next Hop            Metric LocPrf Weight Path
+ *>  172.16.10.0/24   0.0.0.0                  0         32768 i
+ *>  203.0.113.0      0.0.0.0                  0         32768 i
+
+Total number of prefixes 2
+
+==================================================
+5. VERIFICATION SUMMARY
+==================================================
+
+- R4 advertises two prefixes to R1.
+- R1 receives only 203.0.113.0/24.
+- VODA-IN denies 172.16.10.0/24.
+- VODA-IN permits other IPv4 prefixes.
+- PREFER-VODA applies LOCAL_PREF 200 to accepted routes.
+
+Result: Prefix-list filtering verified.

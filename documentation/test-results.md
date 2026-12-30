@@ -24,9 +24,7 @@ The lab uses three Autonomous Systems:
 
 The following command was used to verify BGP neighbor relationships:
 
-```text
-show ip bgp summary
-```
+    show ip bgp summary
 
 The verification confirmed the following BGP sessions:
 
@@ -59,9 +57,7 @@ The Enterprise-to-Vodacom and Enterprise-to-TTCL eBGP sessions were also establi
 
 The following command was used to inspect the BGP routing information:
 
-```text
-show ip bgp
-```
+    show ip bgp
 
 The verification confirmed that:
 
@@ -91,9 +87,7 @@ At R7, the local TTCL path was selected as the best path for the same test prefi
 
 The following command was used to inspect BGP routes installed in the main IP routing table:
 
-```text
-show ip route bgp
-```
+    show ip route bgp
 
 The verification confirmed the following routes:
 
@@ -107,7 +101,6 @@ The verification confirmed the following routes:
 | R10 | 172.17.10.0/24, 203.0.113.0/24 |
 
 The Enterprise routers showed iBGP-learned routes with an administrative distance of 200, while eBGP-learned routes appeared with an administrative distance of 20.
-
 
 ## 5. Vodacom–TTCL eBGP Peering
 
@@ -133,10 +126,8 @@ R5 and R8 were designed as internal OSPF transit routers. They do not run BGP.
 
 The following commands were used:
 
-```text
-show ip bgp summary
-show ip ospf neighbor
-```
+    show ip bgp summary
+    show ip ospf neighbor
 
 ### R5
 
@@ -176,21 +167,15 @@ AS-PATH prepending was included in the initial BGP policy testing to influence e
 
 The Enterprise prefix `192.168.10.0/24` was inspected on R7 using:
 
-```text
-show ip bgp 192.168.10.0
-```
+    show ip bgp 192.168.10.0
 
 The verification showed the following AS_PATH:
 
-```text
-65001
-```
+    65001
 
 The expected prepended AS_PATH:
 
-```text
-65001 65001 65001
-```
+    65001 65001 65001
 
 was not observed during this verification.
 
@@ -202,9 +187,7 @@ Further investigation and revalidation are required during the final advanced po
 
 The following command was used to inspect routes advertised to a BGP neighbor:
 
-```text
-show ip bgp neighbors <neighbor-ip> advertised-routes
-```
+    show ip bgp neighbors <neighbor-ip> advertised-routes
 
 This command was used to verify outbound prefix advertisements.
 
@@ -218,23 +201,56 @@ This behavior is consistent with the standard iBGP split-horizon rule, which pre
 
 This observation helped explain the route advertisement behavior within the Enterprise AS.
 
-## 11. Test Limitations and Further Investigation
+## 11. Prefix-list Filtering Verification
 
-The current verification represents the baseline routing operation and selected initial BGP policy tests.
+Inbound prefix-list filtering was implemented on R1 for routes received from Vodacom AS65002.
 
-The following tasks remain for the final advanced policy stage:
+The following prefix-list was configured:
+
+    ip prefix-list VODA-IN seq 15 deny 172.16.10.0/24
+    ip prefix-list VODA-IN seq 20 permit 0.0.0.0/0 le 32
+
+The prefix-list was attached to the `PREFER-VODA` route-map:
+
+    route-map PREFER-VODA permit 10
+     match ip address prefix-list VODA-IN
+     set local-preference 200
+
+The route-map was applied inbound on the R1–R4 eBGP session.
+
+Verification results:
+
+| Test | Expected Result | Observed Result |
+|---|---|---|
+| R4 advertised routes | 2 prefixes | 2 prefixes |
+| R1 received routes | 1 permitted prefix | 1 prefix |
+| 172.16.10.0/24 | Denied | Not received |
+| 203.0.113.0/24 | Permitted | Received |
+| LOCAL_PREF | 200 | 200 |
+
+A soft inbound BGP refresh was performed after applying the policy.
+
+The results confirmed that R1 accepted `203.0.113.0/24` with LOCAL_PREF 200 and did not receive `172.16.10.0/24`.
+
+Evidence is stored in:
+
+    evidence/prefix-list-filtering.txt
+
+Result: Inbound prefix-list filtering successfully verified.
+
+## 12. Test Limitations and Further Investigation
+
+The following tasks remain for the next advanced policy stage:
 
 - Revalidate LOCAL_PREF configuration and route selection.
 - Investigate and revalidate AS-PATH prepending.
-- Implement and verify prefix filtering.
 - Implement and verify AS-PATH filtering.
-- Verify route-map behavior and policy attachment.
 - Perform final end-to-end connectivity tests.
-- Capture final evidence for the advanced policy tests.
+- Capture final evidence for the remaining advanced policy tests.
 
 The R6–R9 eBGP session currently exchanges no prefixes. This is documented as an observed design state rather than a successful route-exchange test.
 
-## 12. Conclusion
+## 13. Conclusion
 
 The lab demonstrates:
 
@@ -244,9 +260,10 @@ The lab demonstrates:
 - BGP route propagation across the Enterprise network.
 - Multiple-path selection using BGP attributes.
 - Initial LOCAL_PREF testing and route selection.
+- Verified inbound prefix-list filtering using route-maps.
 - AS-PATH prepending investigation.
 - OSPF transit operation within the service-provider networks.
 
 Baseline BGP neighbor and routing verification has been completed for the routers running BGP.
 
-Advanced routing policies and their final verification remain part of the next project stage.
+Additional advanced routing policies and final end-to-end verification remain part of the ongoing project.
