@@ -1,0 +1,39 @@
+BGP INTERNET ROUTING LAB
+FINAL END-TO-END CONNECTIVITY TEST SUMMARY
+
+Test method:
+VPCS ping tests across Enterprise, Vodacom and TTCL LANs.
+Each listed test sent 5 ICMP packets.
+
+HOST ADDRESSING
+PC1  192.168.10.2/24  Gateway 192.168.10.1  Enterprise
+PC2  192.168.20.2/24  Gateway 192.168.20.1  Enterprise
+PC3  192.168.30.2/24  Gateway 192.168.30.1  Enterprise
+PC4  192.168.40.2/24  Gateway 192.168.40.1  Enterprise
+PC5  172.16.10.2/24   Gateway 172.16.10.1   Vodacom
+PC6  172.17.10.2/24   Gateway 172.17.10.1   TTCL
+
+CONNECTIVITY TEST RESULTS
+No.  Source  Destination  Result
+1    PC1     PC2          PASS (5/5)
+2    PC1     PC3          PASS (5/5)
+3    PC1     PC4          PASS (5/5)
+4    PC1     PC5          PASS (5/5)
+5    PC1     PC6          PASS (5/5)
+6    PC6     PC1          PASS (5/5)
+7    PC5     PC1          PASS (5/5)
+8    PC5     PC4          PASS (5/5)
+9    PC6     PC4          PASS (5/5)
+10   PC5     PC6          PASS (5/5)
+11   PC6     PC5          PASS (5/5)
+
+OVERALL RESULT
+Total tests: 11
+Packets sent: 55
+Replies received: 55
+Packet loss: 0%
+Overall status: PASS
+
+These results represent the 11 connectivity tests performed.
+They do not imply that every possible host-to-host combination
+in the topology was tested.

@@ -157,31 +157,21 @@ The Vodacom path was assigned LOCAL_PREF 200, while the TTCL path retained LOCAL
 
 The observed results demonstrated that the route with the higher LOCAL_PREF was preferred.
 
-The Vodacom path was selected as the best path at R1 and was propagated through the Enterprise iBGP network.
+The LOCAL_PREF policy was configured on R1 for routes received from Vodacom.
 
-These results will be revalidated during the final advanced policy stage.
+Final verification on R3 showed two paths for `203.0.113.0/24`:
+- Vodacom path with LOCAL_PREF 200, selected as the best path.
+- TTCL path with the default LOCAL_PREF 100, not selected.
 
-## 8. AS-PATH Prepending Test
+The comparison was verified on R3. R1 did not have the TTCL path for this prefix in its BGP table, so this test does not claim that R1 compared both paths. See Section 13 for the detailed verification.
 
-AS-PATH prepending was included in the initial BGP policy testing to influence external route selection.
+## 8. AS-PATH Prepending
 
-The Enterprise prefix `192.168.10.0/24` was inspected on R7 using:
+AS-PATH prepending was excluded from the final project scope.
 
-    show ip bgp 192.168.10.0
+No claim of successful AS-PATH prepending implementation or verification is made in this project.
 
-The verification showed the following AS_PATH:
-
-    65001
-
-The expected prepended AS_PATH:
-
-    65001 65001 65001
-
-was not observed during this verification.
-
-Therefore, AS-PATH prepending is not considered fully verified in the current evidence set.
-
-Further investigation and revalidation are required during the final advanced policy stage.
+The advanced BGP policy work focused on prefix-list filtering, AS-PATH filtering, and LOCAL_PREF route selection.
 
 ## 9. Advertised Routes Verification
 
@@ -316,31 +306,128 @@ Result: LOCAL_PREF route selection successfully verified on R3.
 
 Note: The comparison was verified on R3. R1 did not have the TTCL path for this prefix in its BGP table, so this test does not claim that R1 compared both paths.
 
-## 14. Test Limitations and Further Investigation
+## 14. Final Policy State and Test Limitations
 
-The following tasks remain for the next advanced policy stage:
+The advanced BGP policies were tested and their results documented. The final operational configuration was then adjusted to support end-to-end connectivity.
 
-- Investigate and revalidate AS-PATH prepending.
-- Perform final end-to-end connectivity tests.
-- Capture final evidence for the remaining advanced policy tests.
+### 14.1 Prefix-list Policy Adjustment
 
-The R6–R9 eBGP session currently exchanges no prefixes. This is documented as an observed design state rather than a successful route-exchange test.
+During the initial prefix-list filtering test, R1 used the following rule:
 
-## 15. Conclusion
+    ip prefix-list VODA-IN seq 15 deny 172.16.10.0/24
 
-The lab demonstrates:
+This successfully demonstrated inbound prefix-list filtering by preventing R1 from receiving the Vodacom LAN prefix.
 
-- Internal routing using OSPF.
-- External routing using eBGP.
-- Internal BGP communication using iBGP.
-- BGP route propagation across the Enterprise network.
-- Multiple-path selection using BGP attributes.
-- Verified LOCAL_PREF route selection on R3.
-- Verified inbound prefix-list filtering using route-maps.
-- Verified inbound AS-PATH filtering using AS-PATH access-lists and route-maps.
-- AS-PATH prepending investigation.
+During final connectivity testing, PC1 could not reach PC5 because R1 had no route to `172.16.10.0/24`.
+
+The deny entry was therefore replaced with:
+
+    ip prefix-list VODA-IN seq 15 permit 172.16.10.0/24
+
+The general permit entry remained:
+
+    ip prefix-list VODA-IN seq 20 permit 0.0.0.0/0 le 32
+
+After a soft inbound BGP refresh, R1 learned the Vodacom LAN route and PC1 successfully reached PC5.
+
+The original filtering test remains documented as a verified policy demonstration. The final prefix-list configuration permits the Vodacom LAN to support end-to-end connectivity.
+
+### 14.2 AS-PATH Policy Adjustment
+
+The `BLOCK-TTCL` route-map was successfully tested on R1 against routes received from R3.
+
+It denied the TTCL LAN prefix `172.17.10.0/24`, as expected from the AS-PATH access-list matching AS65003.
+
+During final connectivity testing, this filtering prevented PC1 from reaching PC6. The inbound route-map was therefore detached from the R1–R3 iBGP neighbor using:
+
+    router bgp 65001
+    no neighbor 192.168.30.1 route-map BLOCK-TTCL in
+
+A soft inbound refresh was then performed:
+
+    clear ip bgp 192.168.30.1 soft in
+
+R1 subsequently installed `172.17.10.0/24` in its routing table as an iBGP-learned route from `192.168.30.1`.
+
+The AS-PATH filtering test remains a verified historical test. The `BLOCK-TTCL` route-map is not applied inbound to this neighbor in the final operational configuration.
+
+### 14.3 Other Design Limitation
+
+The R6–R9 eBGP session is Established but exchanges zero prefixes. This remains a documented design limitation and was not changed during final connectivity testing.
+
+AS-PATH prepending was excluded from the final project scope.
+
+## 15. Final End-to-End Connectivity Verification
+
+End-to-end connectivity was tested using six VPCS hosts across the three Autonomous Systems.
+
+### 15.1 Test Host Addressing
+
+| PC | Autonomous System | IP Address | Default Gateway |
+|---|---|---|---|
+| PC1 | Enterprise AS65001 | 192.168.10.2/24 | 192.168.10.1 |
+| PC2 | Enterprise AS65001 | 192.168.20.2/24 | 192.168.20.1 |
+| PC3 | Enterprise AS65001 | 192.168.30.2/24 | 192.168.30.1 |
+| PC4 | Enterprise AS65001 | 192.168.40.2/24 | 192.168.40.1 |
+| PC5 | Vodacom AS65002 | 172.16.10.2/24 | 172.16.10.1 |
+| PC6 | TTCL AS65003 | 172.17.10.2/24 | 172.17.10.1 |
+
+### 15.2 Connectivity Test Results
+
+The following ICMP tests were performed using the VPCS `ping` command.
+
+| # | Source | Destination | Packets Received | Result |
+|---:|---|---|---:|---|
+| 1 | PC1 | PC2 | 5/5 | PASS |
+| 2 | PC1 | PC3 | 5/5 | PASS |
+| 3 | PC1 | PC4 | 5/5 | PASS |
+| 4 | PC1 | PC5 | 5/5 | PASS |
+| 5 | PC1 | PC6 | 5/5 | PASS |
+| 6 | PC6 | PC1 | 5/5 | PASS |
+| 7 | PC5 | PC1 | 5/5 | PASS |
+| 8 | PC5 | PC4 | 5/5 | PASS |
+| 9 | PC6 | PC4 | 5/5 | PASS |
+| 10 | PC5 | PC6 | 5/5 | PASS |
+| 11 | PC6 | PC5 | 5/5 | PASS |
+
+### 15.3 Overall Results
+
+- Total connectivity tests: 11
+- Successful tests: 11
+- Failed tests: 0
+- ICMP requests sent: 55
+- ICMP replies received: 55
+- Packet loss: 0%
+
+The results verified:
+- Connectivity between Enterprise LANs.
+- Connectivity between Enterprise and Vodacom.
+- Connectivity between Enterprise and TTCL.
+- Connectivity between Vodacom and TTCL.
+- Bidirectional connectivity between the tested Vodacom and TTCL LAN endpoints.
+
+### 15.4 Final Result
+
+All 11 end-to-end connectivity tests passed after the final inbound policy adjustments.
+
+These tests demonstrate successful LAN-to-LAN communication across the tested BGP-routed Autonomous Systems.
+
+## 16. Conclusion
+
+The BGP Internet Routing Lab demonstrates:
+
+- OSPF internal routing within the participating Autonomous Systems.
+- eBGP peering between Enterprise, Vodacom, and TTCL.
+- iBGP full-mesh communication within Enterprise AS65001.
+- BGP route propagation and routing table installation.
+- Multiple-path selection using LOCAL_PREF.
+- Verified inbound prefix-list filtering.
+- Verified inbound AS-PATH filtering.
 - OSPF transit operation within the service-provider networks.
+- End-to-end IPv4 connectivity between Enterprise, Vodacom, and TTCL LANs.
 
-Baseline BGP neighbor and routing verification has been completed for the routers running BGP.
+The final end-to-end connectivity tests completed successfully with 11 tests passing. Each test received 5 out of 5 ICMP replies, resulting in 55 successful replies and 0% packet loss.
 
-Additional advanced routing policies and final end-to-end verification remain part of the ongoing project.
+The final operational policies were adjusted after the filtering demonstrations to permit the required LAN routes and support end-to-end reachability.
+
+The R6–R9 eBGP zero-prefix condition remains documented as a limitation. AS-PATH prepending was outside the final project scope.
