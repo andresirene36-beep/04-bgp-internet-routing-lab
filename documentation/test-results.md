@@ -286,18 +286,47 @@ Evidence is stored in:
 
 Result: Inbound AS-PATH filtering successfully verified on R1.
 
-## 13. Test Limitations and Further Investigation
+## 13. LOCAL_PREF Verification
+
+LOCAL_PREF route selection was revalidated using the `203.0.113.0/24` prefix on R3.
+
+R1 applied the `PREFER-VODA` inbound route-map to the Vodacom eBGP neighbor. The route-map assigns LOCAL_PREF 200 to permitted Vodacom routes.
+
+R3 received the Vodacom route from R1 through iBGP with LOCAL_PREF 200. R3 also had an alternative path for the same prefix from TTCL AS65003 with the default LOCAL_PREF of 100.
+
+The detailed BGP path verification on R3 showed:
+
+| Attribute | Vodacom AS65002 | TTCL AS65003 |
+|---|---|---|
+| Prefix | 203.0.113.0/24 | 203.0.113.0/24 |
+| Next Hop | 192.168.10.1 | 10.0.0.46 |
+| LOCAL_PREF | 200 | 100 |
+| Path status | Valid, internal, best | Valid, external |
+| Selection | Best path | Not selected |
+
+The results confirmed that R3 preferred the Vodacom path with LOCAL_PREF 200 over the TTCL path with LOCAL_PREF 100.
+
+The R1–R3 iBGP session remained established, and R3 received the Vodacom route with its LOCAL_PREF value preserved.
+
+Evidence is stored in:
+
+    evidence/local-pref-verification.txt
+
+Result: LOCAL_PREF route selection successfully verified on R3.
+
+Note: The comparison was verified on R3. R1 did not have the TTCL path for this prefix in its BGP table, so this test does not claim that R1 compared both paths.
+
+## 14. Test Limitations and Further Investigation
 
 The following tasks remain for the next advanced policy stage:
 
-- Revalidate LOCAL_PREF configuration and route selection.
 - Investigate and revalidate AS-PATH prepending.
 - Perform final end-to-end connectivity tests.
 - Capture final evidence for the remaining advanced policy tests.
 
 The R6–R9 eBGP session currently exchanges no prefixes. This is documented as an observed design state rather than a successful route-exchange test.
 
-## 14. Conclusion
+## 15. Conclusion
 
 The lab demonstrates:
 
@@ -306,7 +335,7 @@ The lab demonstrates:
 - Internal BGP communication using iBGP.
 - BGP route propagation across the Enterprise network.
 - Multiple-path selection using BGP attributes.
-- Initial LOCAL_PREF testing and route selection.
+- Verified LOCAL_PREF route selection on R3.
 - Verified inbound prefix-list filtering using route-maps.
 - Verified inbound AS-PATH filtering using AS-PATH access-lists and route-maps.
 - AS-PATH prepending investigation.
